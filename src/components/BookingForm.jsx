@@ -40,3 +40,20 @@ export default function BookingForm({ mode, scheduledAt, customer, onChange }) {
     </div>
   );
 }
+
+export function CustomerForm({ customer, onChange }) {
+  function setCustomer(patch) {
+    onChange({ ...customer, ...patch });
+  }
+  return (
+    <div className="bg-white border rounded-xl p-4 space-y-3">
+      <h3 className="font-semibold">Your details</h3>
+      <input className="w-full border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="Your name" value={customer.name || ""}
+        onChange={(e) => setCustomer({ name: e.target.value })} />
+      <input className="w-full border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="Email" value={customer.email || ""}
+        onChange={(e) => setCustomer({ email: e.target.value })} />
+      <input className="w-full border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="Phone (optional)" value={customer.phone || ""}
+        onChange={(e) => setCustomer({ phone: e.target.value })} />
+    </div>
+  );
+}

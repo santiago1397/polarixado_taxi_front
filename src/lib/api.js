@@ -1,8 +1,9 @@
-const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
+const BASE = import.meta.env.VITE_API_URL || "/api";
 
 async function req(path, opts = {}) {
   const res = await fetch(`${BASE}${path}`, {
     headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+    credentials: "include",
     ...opts,
   });
   if (!res.ok) {
@@ -20,16 +21,30 @@ export const api = {
     req(`/trips/${id}/receipt`, { method: "POST", body: JSON.stringify({ receiptBase64 }) }),
   stripeCheckout: (tripId) =>
     req("/payments/stripe/checkout", { method: "POST", body: JSON.stringify({ tripId }) }),
+  deals: {
+    list: () => req("/deals"),
+    get: (id) => req(`/deals/${id}`),
+    create: (data) => req("/deals", { method: "POST", body: JSON.stringify(data) }),
+    update: (id, data) => req(`/deals/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    delete: (id) => req(`/deals/${id}`, { method: "DELETE" }),
+    book: (id, data) => req(`/deals/${id}/book`, { method: "POST", body: JSON.stringify(data) }),
+  },
   admin: {
-    list: (pw) => req("/admin/trips", { headers: { "x-admin-password": pw } }),
-    receipt: (pw, id) => req(`/admin/trips/${id}/receipt`, { headers: { "x-admin-password": pw } }),
-    verifyZelle: (pw, id) =>
-      req(`/admin/trips/${id}/verify-zelle`, { method: "POST", headers: { "x-admin-password": pw } }),
-    setState: (pw, id, to, markPaid = false) =>
-      req(`/admin/trips/${id}/state`, {
-        method: "POST",
-        headers: { "x-admin-password": pw },
-        body: JSON.stringify({ to, markPaid }),
-      }),
+    login: (email, password) => req("/admin/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+    logout: () => req("/admin/auth/logout", { method: "POST" }),
+    me: () => req("/admin/auth/me"),
+    list: () => req("/admin/trips"),
+    receipt: (id) => req(`/admin/trips/${id}/receipt`),
+    verifyZelle: (id) => req(`/admin/trips/${id}/verify-zelle`, { method: "POST" }),
+    setState: (id, to, markPaid = false) => req(`/admin/trips/${id}/state`, { method: "POST", body: JSON.stringify({ to, markPaid }) }),
+    listAdmins: () => req("/admin/admins"),
+    createAdmin: (data) => req("/admin/admins", { method: "POST", body: JSON.stringify(data) }),
+    updateAdmin: (id, data) => req(`/admin/admins/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    deleteAdmin: (id) => req(`/admin/admins/${id}`, { method: "DELETE" }),
+    listDrivers: () => req("/admin/drivers"),
+    createDriver: (data) => req("/admin/drivers", { method: "POST", body: JSON.stringify(data) }),
+    updateDriver: (id, data) => req(`/admin/drivers/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    deleteDriver: (id) => req(`/admin/drivers/${id}`, { method: "DELETE" }),
+    assignDriver: (tripId, driverId) => req(`/admin/trips/${tripId}/driver`, { method: "PATCH", body: JSON.stringify({ driverId }) }),
   },
 };

@@ -1,55 +1,114 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import MapView from "../components/MapView.jsx";
-import AddressSearch from "../components/AddressSearch.jsx";
+import LocationCard from "../components/LocationCard.jsx";
+import LocationSheet from "../components/LocationSheet.jsx";
+import ScheduleButton from "../components/ScheduleButton.jsx";
+import VehicleCard from "../components/VehicleCard.jsx";
+import { CustomerForm } from "../components/BookingForm.jsx";
 import FareSummary from "../components/FareSummary.jsx";
 import PaymentSelector from "../components/PaymentSelector.jsx";
 import ZelleInstructions from "../components/ZelleInstructions.jsx";
-import BookingForm from "../components/BookingForm.jsx";
 import { fetchRoute } from "../lib/mapbox.js";
-import { computeFare } from "../lib/fare.js";
+import { computeFare, VEHICLE_TYPES } from "../lib/fare.js";
 import { api } from "../lib/api.js";
 
 export default function Home() {
   const navigate = useNavigate();
+  const [step, setStep] = useState(1);
   const [origin, setOrigin] = useState(null);
   const [destination, setDestination] = useState(null);
   const [route, setRoute] = useState(null);
-  const [pinMode, setPinMode] = useState(null); // "origin" | "destination"
+  const [pinMode, setPinMode] = useState(null);
   const [config, setConfig] = useState(null);
   const [mode, setMode] = useState("ASAP");
   const [scheduledAt, setScheduledAt] = useState(null);
   const [customer, setCustomer] = useState({ name: "", email: "", phone: "" });
-  const [payment, setPayment] = useState({ key: "stripe_now", method: "stripe", timing: "now", label: "" });
+  const [vehicleType, setVehicleType] = useState(null);
+  const [payment, setPayment] = useState({ key: "cash_later", method: "cash", timing: "later" });
   const [receipt, setReceipt] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  // Sheet state
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetWhich, setSheetWhich] = useState(null);
 
   useEffect(() => { api.config().then(setConfig).catch(() => {}); }, []);
 
   useEffect(() => {
     if (!origin || !destination) { setRoute(null); return; }
     let cancelled = false;
-    fetchRoute(origin, destination).then((r) => { if (!cancelled) setRoute(r); }).catch(() => setRoute(null));
+    fetchRoute(origin, destination)
+      .then((r) => { if (!cancelled) setRoute(r); })
+      .catch(() => setRoute(null));
     return () => { cancelled = true; };
   }, [origin, destination]);
 
   const fare = useMemo(() => {
-    if (!route || !config) return null;
-    return computeFare(route.distanceKm, config);
-  }, [route, config]);
+    if (!route || !config || !vehicleType) return null;
+    return computeFare(route.distanceKm, config, vehicleType);
+  }, [route, config, vehicleType]);
+
+  const canGoStep2 = !!(origin && destination && route);
+  const canGoStep3 = !!(vehicleType && fare);
+
+  function openSheet(which) {
+    setSheetWhich(which);
+    setSheetOpen(true);
+  }
+
+  const NewarkCenter = { lat: 40.7357, lng: -74.1724 };
+  const RADIUS_KM = 15;
+
+  function isWithinRadius(lat, lng) {
+    const dLat = (lat - NewarkCenter.lat) * 111;
+    const dLng = (lng - NewarkCenter.lng) * 111 * Math.cos(NewarkCenter.lat * Math.PI / 180);
+    return Math.sqrt(dLat * dLat + dLng * dLng) <= RADIUS_KM;
+  }
+
+  function isInNewYork(addr) {
+    if (!addr) return false;
+    const nyPatterns = [
+      /\bNY\b/i, /\bNew York\b/i, /\bNYC\b/i, /\bBrooklyn\b/i, /\bQueens\b/i,
+      /\bBronx\b/i, /\bManhattan\b/i, /\bStaten Island\b/i, /\bNew York City\b/i,
+      /\bNY\s+\d{5}/i
+    ];
+    return nyPatterns.some(p => p.test(addr));
+  }
+
+  function handleSheetChange(point) {
+    if (sheetWhich === "origin") {
+      if (isInNewYork(point.address)) { setError("Pickup cannot be in New York"); return; }
+      if (!isWithinRadius(point.lat, point.lng)) { setError("Pickup must be within 15 km of Newark, NJ"); return; }
+    }
+    if (sheetWhich === "origin") setOrigin(point);
+    else setDestination(point);
+    setError("");
+    setSheetOpen(false);
+  }
 
   function handlePinDrop(which, point) {
+    if (which === "origin") {
+      if (isInNewYork(point.address)) { setError("Pickup cannot be in New York"); return; }
+      if (!isWithinRadius(point.lat, point.lng)) { setError("Pickup must be within 15 km of Newark, NJ"); return; }
+    }
     if (which === "origin") setOrigin(point);
     else setDestination(point);
     setPinMode(null);
+    setError("");
+  }
+
+  function handleScheduleChange({ mode: m, scheduledAt: s }) {
+    setMode(m);
+    setScheduledAt(s);
   }
 
   async function handleSubmit() {
     setError("");
     if (!origin || !destination || !route) { setError("Select origin and destination"); return; }
     if (!customer.name || !customer.email) { setError("Name and email required"); return; }
-    if (mode === "SCHEDULED" && !scheduledAt) { setError("Pick a time"); return; }
+    if (!vehicleType) { setError("Select a vehicle"); return; }
     if (payment.method === "zelle" && payment.timing === "now" && !receipt) {
       setError("Upload your Zelle receipt"); return;
     }
@@ -64,6 +123,7 @@ export default function Home() {
         etaMin: route.etaMin,
         mode,
         scheduledAt: mode === "SCHEDULED" ? new Date(scheduledAt).toISOString() : null,
+        vehicleType,
         payment: { method: payment.method, timing: payment.timing },
       });
 
@@ -87,19 +147,8 @@ export default function Home() {
 
   return (
     <>
-    <div className="max-w-6xl mx-auto px-4 pt-6 pb-2">
-      <div className="bg-slate-900 text-white rounded-2xl px-6 py-5 flex flex-col sm:flex-row sm:items-center gap-4 mb-6">
-        <div className="text-3xl">🚕</div>
-        <div>
-          <h1 className="text-xl font-bold leading-tight">Book your ride in seconds</h1>
-          <p className="text-slate-300 text-sm mt-1">
-            Enter a pickup and drop-off address, choose ASAP or schedule for later, pick your payment method, and you're done — your driver gets notified right away.
-          </p>
-        </div>
-      </div>
-    </div>
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 p-4 max-w-6xl mx-auto">
-      <div className="h-[480px] lg:h-auto lg:min-h-[560px]">
+      {/* Map — full background */}
+      <div className="fixed inset-0 top-14 bottom-0">
         <MapView
           origin={origin}
           destination={destination}
@@ -107,54 +156,129 @@ export default function Home() {
           pinMode={pinMode}
           onPinDrop={handlePinDrop}
         />
-        {pinMode && (
-          <div className="mt-2 text-sm bg-amber-100 border border-amber-300 rounded p-2">
-            Click on the map to drop a pin for <b>{pinMode}</b>.
-            <button className="ml-2 underline" onClick={() => setPinMode(null)}>cancel</button>
-          </div>
-        )}
       </div>
 
-      <div className="space-y-3">
-        <div className="bg-white border rounded-xl p-4 space-y-3">
-          <div className="flex items-end gap-2">
-            <div className="flex-1"><AddressSearch label="Pickup" value={origin} onChange={setOrigin} placeholder="Search NJ/NY address..." /></div>
-            <button className="px-2 py-2 text-xs border rounded" onClick={() => setPinMode("origin")}>📍 Pin</button>
-          </div>
-          <div className="flex items-end gap-2">
-            <div className="flex-1"><AddressSearch label="Dropoff" value={destination} onChange={setDestination} placeholder="Search NJ/NY address..." /></div>
-            <button className="px-2 py-2 text-xs border rounded" onClick={() => setPinMode("destination")}>📍 Pin</button>
-          </div>
+      {/* Bottom content panel */}
+      <div className="fixed bottom-0 left-0 right-0 top-14 flex flex-col pointer-events-none">
+        <div className="flex-1" />
+
+        <div className="bg-white rounded-t-2xl shadow-2xl pointer-events-auto max-h-[70vh] overflow-auto">
+          {step === 1 && (
+            <div className="p-4 space-y-3">
+              <div className="space-y-2">
+                <LocationCard
+                  which="origin"
+                  address={origin?.address}
+                  onClick={() => openSheet("origin")}
+                />
+                <LocationCard
+                  which="destination"
+                  address={destination?.address}
+                  onClick={() => openSheet("destination")}
+                />
+              </div>
+
+              <ScheduleButton
+                mode={mode}
+                scheduledAt={scheduledAt}
+                onChange={handleScheduleChange}
+              />
+
+              {canGoStep2 && (
+                <button
+                  onClick={() => setStep(2)}
+                  className="w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold py-3 rounded-xl transition-colors"
+                >
+                  Next
+                </button>
+              )}
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-bold text-base">Choose a ride</h2>
+                <button onClick={() => setStep(1)} className="text-sm text-slate-500 hover:text-slate-700">‹ Back</button>
+              </div>
+
+              <div className="space-y-2">
+                {Object.keys(VEHICLE_TYPES).map((vt) => {
+                  const f = route && config ? computeFare(route.distanceKm, config, vt) : null;
+                  return (
+                    <VehicleCard
+                      key={vt}
+                      vehicleType={vt}
+                      fare={f}
+                      selected={vehicleType === vt}
+                      onSelect={(v) => { setVehicleType(v); }}
+                    />
+                  );
+                })}
+              </div>
+
+              {canGoStep3 && (
+                <button
+                  onClick={() => setStep(3)}
+                  className="w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold py-3 rounded-xl transition-colors"
+                >
+                  Next
+                </button>
+              )}
+            </div>
+          )}
+
+          {step === 3 && (
+            <div className="p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-bold text-base">Confirm & pay</h2>
+                <button onClick={() => setStep(2)} className="text-sm text-slate-500 hover:text-slate-700">‹ Back</button>
+              </div>
+
+              {/* Summary */}
+              <div className="bg-slate-50 rounded-xl p-4 text-sm space-y-1">
+                <p className="font-semibold text-slate-700 mb-2">
+                  {VEHICLE_TYPES[vehicleType]?.icon} {VEHICLE_TYPES[vehicleType]?.label} · {origin?.address?.split(",")[0]} → {destination?.address?.split(",")[0]}
+                </p>
+                <p className="text-slate-600">🕐 {mode === "SCHEDULED" ? new Date(scheduledAt).toLocaleString() : "ASAP (pickup in 30 mins)"}</p>
+                <p className="text-slate-600">📍 {route ? `${route.distanceKm.toFixed(1)} km · ${Math.round(route.etaMin)} min` : "—"}</p>
+              </div>
+
+              <CustomerForm customer={customer} onChange={setCustomer} />
+
+              <PaymentSelector value={payment} onChange={setPayment} />
+
+              {payment.method === "zelle" && payment.timing === "now" && fare && (
+                <ZelleInstructions config={config} amount={fare.total} currency={fare.currency} onReceipt={setReceipt} />
+              )}
+
+              {error && <div className="text-red-600 text-sm">{error}</div>}
+
+              <button
+                disabled={submitting}
+                onClick={handleSubmit}
+                className="w-full bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-semibold py-3 rounded-xl transition-colors"
+              >
+                {submitting ? "Booking..." : `Request ${VEHICLE_TYPES[vehicleType]?.label || "ride"}`}
+              </button>
+            </div>
+          )}
         </div>
-
-        {route && fare && (
-          <FareSummary distanceKm={route.distanceKm} etaMin={route.etaMin} fare={fare} />
-        )}
-
-        <BookingForm
-          mode={mode}
-          scheduledAt={scheduledAt}
-          customer={customer}
-          onChange={(v) => { setMode(v.mode); setScheduledAt(v.scheduledAt); setCustomer(v.customer); }}
-        />
-
-        <PaymentSelector value={payment} onChange={setPayment} />
-
-        {payment.method === "zelle" && payment.timing === "now" && fare && (
-          <ZelleInstructions config={config} amount={fare.total} currency={fare.currency} onReceipt={setReceipt} />
-        )}
-
-        {error && <div className="text-red-600 text-sm">{error}</div>}
-
-        <button
-          disabled={submitting}
-          onClick={handleSubmit}
-          className="w-full bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-semibold py-3 rounded-xl"
-        >
-          {submitting ? "Booking..." : "Book trip"}
-        </button>
       </div>
-    </div>
+
+      {/* Bottom sheet overlay */}
+      {sheetOpen && (
+        <LocationSheet
+          which={sheetWhich}
+          value={sheetWhich === "origin" ? origin : destination}
+          onChange={handleSheetChange}
+          onClose={() => setSheetOpen(false)}
+          onRequestPin={(which) => {
+            setPinMode(which);
+            setSheetOpen(false);
+          }}
+        />
+      )}
     </>
   );
 }

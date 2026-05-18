@@ -87,8 +87,8 @@ export default function MapView({ origin, destination, routeGeoJSON, pinMode, on
   }, [routeGeoJSON]);
 
   return (
-    <div className="relative w-full h-full min-h-[360px]">
-      <div ref={containerRef} className="w-full h-full min-h-[360px] rounded-xl overflow-hidden" />
+    <div className="relative w-full h-full">
+      <div ref={containerRef} className="w-full h-full rounded-xl overflow-hidden" />
       {pinMode && (
         <>
           <div
