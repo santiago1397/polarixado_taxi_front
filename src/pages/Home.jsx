@@ -9,8 +9,10 @@ import { CustomerForm } from "../components/BookingForm.jsx";
 import FareSummary from "../components/FareSummary.jsx";
 import PaymentSelector from "../components/PaymentSelector.jsx";
 import ZelleInstructions from "../components/ZelleInstructions.jsx";
+import ConsentCallout, { CONSENT_TEXT_VERSION } from "../components/ConsentCallout.jsx";
 import { fetchRoute } from "../lib/mapbox.js";
-import { computeFare, VEHICLE_TYPES } from "../lib/fare.js";
+import { computeFare, TIER_ORDER } from "../lib/fare.js";
+import { VehicleIcon } from "../lib/tierIcons.jsx";
 import { api } from "../lib/api.js";
 
 export default function Home() {
@@ -24,7 +26,7 @@ export default function Home() {
   const [mode, setMode] = useState("ASAP");
   const [scheduledAt, setScheduledAt] = useState(null);
   const [customer, setCustomer] = useState({ name: "", email: "", phone: "" });
-  const [vehicleType, setVehicleType] = useState(null);
+  const [vehicleType, setVehicleType] = useState("UBER_X");
   const [payment, setPayment] = useState({ key: "cash_later", method: "cash", timing: "later" });
   const [receipt, setReceipt] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -45,10 +47,12 @@ export default function Home() {
     return () => { cancelled = true; };
   }, [origin, destination]);
 
+  const tiers = config?.vehicleTiers;
+  const selectedTier = tiers?.[vehicleType];
   const fare = useMemo(() => {
-    if (!route || !config || !vehicleType) return null;
-    return computeFare(route.distanceKm, config, vehicleType);
-  }, [route, config, vehicleType]);
+    if (!route || !selectedTier) return null;
+    return computeFare(route.distanceMiles, route.etaMin, selectedTier, config?.currency);
+  }, [route, selectedTier, config?.currency]);
 
   const canGoStep2 = !!(origin && destination && route);
   const canGoStep3 = !!(vehicleType && fare);
@@ -107,31 +111,33 @@ export default function Home() {
   async function handleSubmit() {
     setError("");
     if (!origin || !destination || !route) { setError("Select origin and destination"); return; }
-    if (!customer.name || !customer.email) { setError("Name and email required"); return; }
+    if (!customer.name || !customer.phone) { setError("Name and phone required"); return; }
     if (!vehicleType) { setError("Select a vehicle"); return; }
     if (payment.method === "zelle" && payment.timing === "now" && !receipt) {
       setError("Upload your Zelle receipt"); return;
     }
     setSubmitting(true);
     try {
+      const hasReceipt = payment.method === "zelle" && payment.timing === "now" && !!receipt;
       const trip = await api.createTrip({
         customer,
         origin,
         destination,
         routeGeoJSON: route.geojson,
-        distanceKm: route.distanceKm,
+        distanceMiles: route.distanceMiles,
         etaMin: route.etaMin,
         mode,
         scheduledAt: mode === "SCHEDULED" ? new Date(scheduledAt).toISOString() : null,
         vehicleType,
         payment: { method: payment.method, timing: payment.timing },
+        ...(hasReceipt ? { receiptBase64: receipt } : {}),
+        consent: {
+          channels: ["sms", "whatsapp"],
+          method: "BROWSEWRAP_CLICK",
+          textVersion: CONSENT_TEXT_VERSION,
+        },
       });
 
-      if (payment.method === "zelle" && payment.timing === "now") {
-        await api.uploadReceipt(trip.id, receipt);
-        navigate(`/trip/${trip.id}`);
-        return;
-      }
       if (payment.method === "stripe" && payment.timing === "now") {
         const { url } = await api.stripeCheckout(trip.id);
         window.location.href = url;
@@ -203,12 +209,14 @@ export default function Home() {
               </div>
 
               <div className="space-y-2">
-                {Object.keys(VEHICLE_TYPES).map((vt) => {
-                  const f = route && config ? computeFare(route.distanceKm, config, vt) : null;
+                {tiers && TIER_ORDER.filter((k) => tiers[k]).map((vt) => {
+                  const tier = tiers[vt];
+                  const f = route ? computeFare(route.distanceMiles, route.etaMin, tier, config?.currency) : null;
                   return (
                     <VehicleCard
                       key={vt}
-                      vehicleType={vt}
+                      tierKey={vt}
+                      tier={tier}
                       fare={f}
                       selected={vehicleType === vt}
                       onSelect={(v) => { setVehicleType(v); }}
@@ -237,11 +245,12 @@ export default function Home() {
 
               {/* Summary */}
               <div className="bg-slate-50 rounded-xl p-4 text-sm space-y-1">
-                <p className="font-semibold text-slate-700 mb-2">
-                  {VEHICLE_TYPES[vehicleType]?.icon} {VEHICLE_TYPES[vehicleType]?.label} · {origin?.address?.split(",")[0]} → {destination?.address?.split(",")[0]}
+                <p className="font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                  <VehicleIcon tierKey={vehicleType} className="w-4 h-4" />
+                  {selectedTier?.label || vehicleType} · {origin?.address?.split(",")[0]} → {destination?.address?.split(",")[0]}
                 </p>
                 <p className="text-slate-600">🕐 {mode === "SCHEDULED" ? new Date(scheduledAt).toLocaleString() : "ASAP (pickup in 30 mins)"}</p>
-                <p className="text-slate-600">📍 {route ? `${route.distanceKm.toFixed(1)} km · ${Math.round(route.etaMin)} min` : "—"}</p>
+                <p className="text-slate-600">📍 {route ? `${route.distanceMiles.toFixed(1)} mi · ${Math.round(route.etaMin)} min` : "—"}</p>
               </div>
 
               <CustomerForm customer={customer} onChange={setCustomer} />
@@ -252,6 +261,8 @@ export default function Home() {
                 <ZelleInstructions config={config} amount={fare.total} currency={fare.currency} onReceipt={setReceipt} />
               )}
 
+              <ConsentCallout />
+
               {error && <div className="text-red-600 text-sm">{error}</div>}
 
               <button
@@ -259,7 +270,7 @@ export default function Home() {
                 onClick={handleSubmit}
                 className="w-full bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-semibold py-3 rounded-xl transition-colors"
               >
-                {submitting ? "Booking..." : `Request ${VEHICLE_TYPES[vehicleType]?.label || "ride"}`}
+                {submitting ? "Booking..." : `Request ${selectedTier?.label || "ride"}`}
               </button>
             </div>
           )}

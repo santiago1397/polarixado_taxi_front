@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api.js";
-import { fmtMoney } from "../lib/fare.js";
+import { fmtMoney, TIER_ORDER } from "../lib/fare.js";
+import { VehicleIcon } from "../lib/tierIcons.jsx";
 
 export default function Admin() {
   const [email, setEmail] = useState("");
@@ -19,6 +20,10 @@ export default function Admin() {
   const [showDriverForm, setShowDriverForm] = useState(false);
   const [editingDriver, setEditingDriver] = useState(null);
   const [driverForm, setDriverForm] = useState({ name: "", phone: "", email: "", vehicleMake: "", vehicleColor: "", vehiclePlate: "", vehicleYear: "" });
+  const [tiersConfig, setTiersConfig] = useState(null);
+  const [tiersDraft, setTiersDraft] = useState(null);
+  const [tiersSaving, setTiersSaving] = useState(false);
+  const [tiersMsg, setTiersMsg] = useState("");
   const [showDealForm, setShowDealForm] = useState(false);
   const [editingDeal, setEditingDeal] = useState(null);
   const [dealForm, setDealForm] = useState({
@@ -48,6 +53,11 @@ export default function Admin() {
       setAdmins(adminList);
       setDeals(dealList);
       setDrivers(driverList);
+      if (currentAdmin?.role === "SUPER_ADMIN") {
+        const cfg = await api.admin.getConfig();
+        setTiersConfig(cfg);
+        setTiersDraft(JSON.parse(JSON.stringify(cfg.vehicleTiers)));
+      }
       setErr("");
     } catch (e) {
       setErr(e.message);
@@ -98,6 +108,38 @@ export default function Admin() {
       vehicleType: deal.vehicleType,
     });
     setShowDealForm(true);
+  }
+
+  function updateTierField(key, field, value) {
+    setTiersDraft((d) => ({ ...d, [key]: { ...d[key], [field]: value } }));
+  }
+
+  async function handleSaveTiers() {
+    setTiersSaving(true);
+    setTiersMsg("");
+    try {
+      const sanitized = {};
+      for (const key of TIER_ORDER) {
+        const t = tiersDraft[key];
+        sanitized[key] = {
+          label: t.label,
+          bagType: t.bagType,
+          seats: Number(t.seats),
+          bags: Number(t.bags),
+          baseFare: Number(t.baseFare),
+          perMile: Number(t.perMile),
+          perMinute: Number(t.perMinute),
+        };
+      }
+      const updated = await api.admin.updateConfig({ vehicleTiers: sanitized });
+      setTiersConfig(updated);
+      setTiersDraft(JSON.parse(JSON.stringify(updated.vehicleTiers)));
+      setTiersMsg("Saved.");
+    } catch (e) {
+      setTiersMsg(e.message);
+    } finally {
+      setTiersSaving(false);
+    }
   }
 
   async function act(fn) {
@@ -226,6 +268,12 @@ export default function Admin() {
             >
               Admins
             </button>
+            <button
+              onClick={() => setAdminTab("tiers")}
+              className={`px-4 py-2 text-sm font-medium border-b-2 ${adminTab === "tiers" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
+            >
+              Vehicle Tiers
+            </button>
           </>
         )}
       </div>
@@ -286,8 +334,10 @@ export default function Admin() {
               <input className="w-full border rounded px-3 py-2 text-sm" type="datetime-local" value={dealForm.returnAt} onChange={(e) => setDealForm(f => ({ ...f, returnAt: e.target.value }))} />
             </div>
             <select className="w-full border rounded px-3 py-2 text-sm" value={dealForm.vehicleType} onChange={(e) => setDealForm(f => ({ ...f, vehicleType: e.target.value }))}>
-              <option value="UBER_XL">Uber XL (up to 6)</option>
-              <option value="UBER_X">Uber X (up to 4)</option>
+              {TIER_ORDER.map((key) => {
+                const t = tiersConfig?.vehicleTiers?.[key];
+                return <option key={key} value={key}>{t?.label || key} (up to {t?.seats || "?"})</option>;
+              })}
             </select>
             <div className="flex gap-2 pt-2">
               <button className="flex-1 bg-amber-500 text-white py-2 rounded font-semibold" onClick={handleSaveDeal}>
@@ -400,6 +450,78 @@ export default function Admin() {
         </div>
       )}
 
+      {adminTab === "tiers" && (
+        <div className="space-y-3">
+          <div className="flex justify-between items-center">
+            <h3 className="font-bold">Vehicle Tiers & Pricing</h3>
+            <button
+              disabled={tiersSaving || !tiersDraft}
+              onClick={handleSaveTiers}
+              className="px-3 py-1.5 bg-amber-500 text-white text-sm rounded-lg font-medium disabled:opacity-50"
+            >
+              {tiersSaving ? "Saving..." : "Save Changes"}
+            </button>
+          </div>
+          {tiersMsg && <p className={`text-sm ${tiersMsg === "Saved." ? "text-green-600" : "text-red-600"}`}>{tiersMsg}</p>}
+          <p className="text-xs text-slate-500">Fare formula: base + (perMile × miles) + (perMinute × ETA minutes). Currency: {tiersConfig?.currency || "USD"}.</p>
+
+          {tiersDraft && TIER_ORDER.map((key) => {
+            const t = tiersDraft[key];
+            if (!t) return null;
+            return (
+              <div key={key} className="bg-white border rounded-xl p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <VehicleIcon tierKey={key} className="w-6 h-6 text-slate-700" />
+                  <p className="font-semibold">{t.label}</p>
+                  <span className="text-xs text-slate-400">{key}</span>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
+                  <label className="flex flex-col">
+                    <span className="text-xs text-slate-500 mb-0.5">Base fare ($)</span>
+                    <input type="number" step="0.01" min="0" className="border rounded px-2 py-1"
+                      value={t.baseFare}
+                      onChange={(e) => updateTierField(key, "baseFare", e.target.value)} />
+                  </label>
+                  <label className="flex flex-col">
+                    <span className="text-xs text-slate-500 mb-0.5">Per mile ($)</span>
+                    <input type="number" step="0.01" min="0" className="border rounded px-2 py-1"
+                      value={t.perMile}
+                      onChange={(e) => updateTierField(key, "perMile", e.target.value)} />
+                  </label>
+                  <label className="flex flex-col">
+                    <span className="text-xs text-slate-500 mb-0.5">Per minute ($)</span>
+                    <input type="number" step="0.01" min="0" className="border rounded px-2 py-1"
+                      value={t.perMinute}
+                      onChange={(e) => updateTierField(key, "perMinute", e.target.value)} />
+                  </label>
+                  <label className="flex flex-col">
+                    <span className="text-xs text-slate-500 mb-0.5">Passengers</span>
+                    <input type="number" min="1" className="border rounded px-2 py-1"
+                      value={t.seats}
+                      onChange={(e) => updateTierField(key, "seats", e.target.value)} />
+                  </label>
+                  <label className="flex flex-col">
+                    <span className="text-xs text-slate-500 mb-0.5">Bags</span>
+                    <input type="number" min="0" className="border rounded px-2 py-1"
+                      value={t.bags}
+                      onChange={(e) => updateTierField(key, "bags", e.target.value)} />
+                  </label>
+                  <label className="flex flex-col">
+                    <span className="text-xs text-slate-500 mb-0.5">Bag type</span>
+                    <select className="border rounded px-2 py-1"
+                      value={t.bagType}
+                      onChange={(e) => updateTierField(key, "bagType", e.target.value)}>
+                      <option value="carry_on">Carry-on</option>
+                      <option value="large_bag">Large bag</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       {adminTab === "trips" && (
         <div>
           {err && <p className="text-red-600 text-sm mb-2">{err}</p>}
@@ -443,14 +565,14 @@ export default function Admin() {
                   </div>
                   <p className="text-sm mt-1">{t.customerName} · {t.customerEmail}{t.customerPhone ? ` · ${t.customerPhone}` : ""}</p>
                   <p className="text-sm">{t.originAddress} → {t.destAddress}</p>
-                  <p className="text-sm">{t.distanceKm.toFixed(2)} km · {Math.round(t.etaMin)} min · {fmtMoney(t.fareTotal, t.fareCurrency)}</p>
+                  <p className="text-sm">{t.distanceMiles.toFixed(2)} mi · {Math.round(t.etaMin)} min · {fmtMoney(t.fareTotal, t.fareCurrency)}</p>
                   <p className="text-sm">Payment: {t.paymentMethod} ({t.paymentTiming}) — <i>{t.paymentStatus}</i>{t.mode === "SCHEDULED" ? ` · scheduled ${new Date(t.scheduledAt).toLocaleString()}` : ""}</p>
                   {t.driver && <p className="text-sm text-slate-600">Driver: {t.driver.name} · {t.driver.vehiclePlate}</p>}
                   <div className="mt-2 flex flex-wrap gap-2 text-sm">
                     {t.receiptBase64 && (
                       <button className="px-2 py-1 border rounded" onClick={async () => { const r = await api.admin.receipt(t.id); setReceipt(r.receiptBase64); }}>View receipt</button>
                     )}
-                    {t.paymentMethod === "ZELLE" && t.paymentStatus === "PENDING_VERIFICATION" && (
+                    {String(t.paymentMethod || "").toLowerCase().startsWith("zelle") && t.paymentStatus === "pending_verification" && (
                       <button className="px-2 py-1 bg-green-600 text-white rounded" onClick={() => act(() => api.admin.verifyZelle(t.id))}>Verify Zelle</button>
                     )}
                     {t.state === "CONFIRMED" && (

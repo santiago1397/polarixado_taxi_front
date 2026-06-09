@@ -1,20 +1,19 @@
-export const VEHICLE_TYPES = {
-  uber_x: { label: "Uber X", seats: 4, icon: "🚗" },
-  uber_xl: { label: "Uber XL", seats: 6, icon: "🚐" },
-};
+export const TIER_ORDER = ["UBER_X", "UBER_COMFORT", "UBER_XL", "UBER_XXL"];
 
-export function computeFare(distanceKm, config, vehicleType = "uber_x") {
-  const isXl = vehicleType === "uber_xl";
-  const baseFare = isXl ? config.baseFareXl : config.baseFare;
-  const perKm = isXl ? config.perKmXl : config.perKm;
-  const currency = config.currency || "USD";
-
-  const base = Number(baseFare);
-  const perKmTotal = Number((distanceKm * Number(perKm)).toFixed(2));
-  const total = Number((base + perKmTotal).toFixed(2));
-  return { base, perKmTotal, total, currency };
+export function computeFare(distanceMiles, etaMin, tier, currency = "USD") {
+  if (!tier) return null;
+  const base = Number(tier.baseFare);
+  const perMileTotal = Number((Number(distanceMiles) * Number(tier.perMile)).toFixed(2));
+  const perMinuteTotal = Number((Number(etaMin || 0) * Number(tier.perMinute)).toFixed(2));
+  const total = Number((base + perMileTotal + perMinuteTotal).toFixed(2));
+  return { base, perMileTotal, perMinuteTotal, total, currency };
 }
 
 export function fmtMoney(n, currency = "USD") {
   return `${currency} ${Number(n).toFixed(2)}`;
+}
+
+export function bagTypeLabel(bagType, count) {
+  if (bagType === "large_bag") return count === 1 ? "large bag" : "large bags";
+  return count === 1 ? "carry-on" : "carry-ons";
 }

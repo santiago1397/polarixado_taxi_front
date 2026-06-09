@@ -1,21 +1,24 @@
 import { QRCodeCanvas } from "qrcode.react";
-import { fmtMoney } from "../lib/fare.js";
+import { fmtMoney, bagTypeLabel } from "../lib/fare.js";
+import { VehicleIcon, BagIcon } from "../lib/tierIcons.jsx";
+import { Users } from "lucide-react";
 
-const MOCK_VEHICLES = {
-  uber_x: { make: "Toyota Camry", color: "Silver", year: 2021 },
-  uber_xl: { make: "Honda Pilot", color: "Black", year: 2022 },
-};
-
-export default function Ticket({ trip }) {
+export default function Ticket({ trip, tiers }) {
   if (!trip) return null;
   const when = trip.mode === "SCHEDULED" ? new Date(trip.scheduledAt).toLocaleString() : "ASAP";
   const url = `${import.meta.env.VITE_PUBLIC_URL || window.location.origin}/trip/${trip.id}`;
 
   const showDriver = ["CONFIRMED", "EN_ROUTE", "COMPLETED"].includes(trip.state);
+  const stateColors = {
+    CONFIRMED: "bg-green-600 text-white",
+    EN_ROUTE: "bg-blue-600 text-white",
+    COMPLETED: "bg-emerald-700 text-white",
+    PENDING_PAYMENT: "bg-amber-500 text-white",
+    CANCELLED: "bg-red-600 text-white",
+  };
+  const stateClass = stateColors[trip.state] || "bg-slate-900 text-white";
   const driver = trip.driver;
-  const vehicle = driver
-    ? { make: driver.vehicleMake, color: driver.vehicleColor, year: driver.vehicleYear }
-    : MOCK_VEHICLES[trip.vehicleType] || MOCK_VEHICLES.uber_x;
+  const tier = tiers?.[trip.vehicleType];
   return (
     <div className="bg-white border rounded-2xl p-6 max-w-xl mx-auto shadow">
       <div className="flex items-center justify-between">
@@ -23,27 +26,42 @@ export default function Ticket({ trip }) {
           <h2 className="text-xl font-bold">Trip Ticket</h2>
           <p className="text-xs text-slate-500">ID: <span className="font-mono">{trip.id}</span></p>
         </div>
-        <span className="px-2 py-1 text-xs rounded bg-slate-900 text-white">{trip.state}</span>
+        <span className={`px-2 py-1 text-xs rounded font-semibold ${stateClass}`}>{trip.state}</span>
       </div>
 
       <div className="mt-4 text-sm space-y-1">
         <p><b>When:</b> {when}</p>
         <p><b>From:</b> {trip.origin.address}</p>
         <p><b>To:</b> {trip.destination.address}</p>
-        <p><b>Vehicle:</b> {trip.vehicleType === "uber_xl" ? "Uber XL (6pax)" : "Uber X (4pax)"}</p>
-        <p><b>Distance:</b> {trip.distanceKm.toFixed(2)} km · <b>ETA:</b> {Math.round(trip.etaMin)} min</p>
+        <p className="flex items-center gap-2">
+          <b>Vehicle:</b>
+          <VehicleIcon tierKey={trip.vehicleType} className="w-4 h-4 inline" />
+          <span>{tier?.label || trip.vehicleType}</span>
+          {tier && (
+            <span className="text-slate-500 inline-flex items-center gap-2">
+              · <Users className="w-3.5 h-3.5" /> {tier.seats}
+              · <BagIcon bagType={tier.bagType} className="w-3.5 h-3.5" /> {tier.bags} {bagTypeLabel(tier.bagType, tier.bags)}
+            </span>
+          )}
+        </p>
+        <p><b>Distance:</b> {trip.distanceMiles.toFixed(2)} mi · <b>ETA:</b> {Math.round(trip.etaMin)} min</p>
       </div>
 
       <div className="mt-4 border-t pt-3">
         <h3 className="font-semibold">Fare</h3>
         <div className="flex justify-between text-sm"><span>Base</span><span>{fmtMoney(trip.fare.base, trip.fare.currency)}</span></div>
-        <div className="flex justify-between text-sm"><span>Distance</span><span>{fmtMoney(trip.fare.perKmTotal, trip.fare.currency)}</span></div>
+        <div className="flex justify-between text-sm"><span>Distance</span><span>{fmtMoney(trip.fare.perMileTotal, trip.fare.currency)}</span></div>
+        <div className="flex justify-between text-sm"><span>Time</span><span>{fmtMoney(trip.fare.perMinuteTotal, trip.fare.currency)}</span></div>
         <div className="flex justify-between font-bold"><span>Total</span><span>{fmtMoney(trip.fare.total, trip.fare.currency)}</span></div>
       </div>
 
       <div className="mt-3 text-sm">
         <p><b>Payment:</b> {trip.payment.method} ({trip.payment.timing}) — <i>{trip.payment.status}</i></p>
-        <p><b>Customer:</b> {trip.customer.name} · {trip.customer.email}{trip.customer.phone ? ` · ${trip.customer.phone}` : ""}</p>
+        <p><b>Customer:</b> {[
+          trip.customer.name,
+          trip.customer.email,
+          trip.customer.phone,
+        ].filter(Boolean).join(" · ")}</p>
       </div>
 
       {showDriver && driver && (
@@ -79,7 +97,7 @@ export default function Ticket({ trip }) {
             </div>
           </div>
           <div className="mt-2 text-sm text-slate-600">
-            <p>🚗 {vehicle.make} · {vehicle.color} · {vehicle.year}</p>
+            <p>{driver.vehicleMake} · {driver.vehicleColor} · {driver.vehicleYear}</p>
             <p>License: <span className="font-mono">{driver.vehiclePlate}</span></p>
           </div>
         </div>

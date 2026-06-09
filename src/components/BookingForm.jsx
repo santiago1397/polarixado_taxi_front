@@ -50,10 +50,10 @@ export function CustomerForm({ customer, onChange }) {
       <h3 className="font-semibold">Your details</h3>
       <input className="w-full border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="Your name" value={customer.name || ""}
         onChange={(e) => setCustomer({ name: e.target.value })} />
-      <input className="w-full border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="Email" value={customer.email || ""}
-        onChange={(e) => setCustomer({ email: e.target.value })} />
-      <input className="w-full border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="Phone (optional)" value={customer.phone || ""}
+      <input className="w-full border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="Phone" value={customer.phone || ""}
         onChange={(e) => setCustomer({ phone: e.target.value })} />
+      <input className="w-full border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="Email (optional)" value={customer.email || ""}
+        onChange={(e) => setCustomer({ email: e.target.value })} />
     </div>
   );
 }

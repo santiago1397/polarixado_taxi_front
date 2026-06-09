@@ -4,8 +4,9 @@ import { api } from "../lib/api.js";
 import { CustomerForm } from "../components/BookingForm.jsx";
 import PaymentSelector from "../components/PaymentSelector.jsx";
 import ZelleInstructions from "../components/ZelleInstructions.jsx";
+import ConsentCallout, { CONSENT_TEXT_VERSION } from "../components/ConsentCallout.jsx";
 import { fetchRoute } from "../lib/mapbox.js";
-import { computeFare, VEHICLE_TYPES } from "../lib/fare.js";
+import { computeFare } from "../lib/fare.js";
 import MapView from "../components/MapView.jsx";
 import LocationSheet from "../components/LocationSheet.jsx";
 
@@ -85,7 +86,7 @@ export default function DealBookingPage() {
 
   async function handleBook() {
     if (!origin) { setError("Select a pickup location"); return; }
-    if (!customer.name || !customer.email) { setError("Name and email required"); return; }
+    if (!customer.name || !customer.phone) { setError("Name and phone required"); return; }
     if (!userDepartAt || !userReturnAt) { setError("Select your depart and return times"); return; }
     if (!routeOutbound || !routeReturn) { setError("Could not calculate route"); return; }
     if (payment.method === "zelle" && payment.timing === "now" && !receipt) {
@@ -96,13 +97,18 @@ export default function DealBookingPage() {
       const result = await api.deals.book(deal.id, {
         customer,
         origin,
-        distanceKmOutbound: routeOutbound.distanceKm,
+        distanceMilesOutbound: routeOutbound.distanceMiles,
         etaMinOutbound: routeOutbound.etaMin,
-        distanceKmReturn: routeReturn.distanceKm,
+        distanceMilesReturn: routeReturn.distanceMiles,
         etaMinReturn: routeReturn.etaMin,
         payment: { method: payment.method, timing: payment.timing },
         departureAt: userDepartAt,
         returnAt: userReturnAt,
+        consent: {
+          channels: ["sms", "whatsapp"],
+          method: "BROWSEWRAP_CLICK",
+          textVersion: CONSENT_TEXT_VERSION,
+        },
       });
       if (payment.method === "zelle" && payment.timing === "now") {
         await api.uploadReceipt(result.outboundTripId, receipt);
@@ -120,8 +126,9 @@ export default function DealBookingPage() {
 
   const departure = new Date(deal.departureAt);
   const returnTime = new Date(deal.returnAt);
-  const outboundFare = routeOutbound && config ? computeFare(routeOutbound.distanceKm, config, deal.vehicleType) : null;
-  const returnFare = routeReturn && config ? computeFare(routeReturn.distanceKm, config, deal.vehicleType) : null;
+  const dealTier = config?.vehicleTiers?.[deal.vehicleType];
+  const outboundFare = routeOutbound && dealTier ? computeFare(routeOutbound.distanceMiles, routeOutbound.etaMin, dealTier, config.currency) : null;
+  const returnFare = routeReturn && dealTier ? computeFare(routeReturn.distanceMiles, routeReturn.etaMin, dealTier, config.currency) : null;
   const totalFare = outboundFare && returnFare ? outboundFare.total + returnFare.total : null;
 
   return (
@@ -214,8 +221,8 @@ export default function DealBookingPage() {
       {routeOutbound && routeReturn && (
         <div className="mx-4 mt-4 bg-white border rounded-xl p-4 text-sm space-y-1">
           <p className="font-semibold">Trip summary</p>
-          <p>Outbound: {routeOutbound.distanceKm.toFixed(1)} km · ~{Math.round(routeOutbound.etaMin)} min</p>
-          <p>Return: {routeReturn.distanceKm.toFixed(1)} km · ~{Math.round(routeReturn.etaMin)} min</p>
+          <p>Outbound: {routeOutbound.distanceMiles.toFixed(1)} mi · ~{Math.round(routeOutbound.etaMin)} min</p>
+          <p>Return: {routeReturn.distanceMiles.toFixed(1)} mi · ~{Math.round(routeReturn.etaMin)} min</p>
           {totalFare && (
             <p className="text-amber-600 font-semibold">Estimated fare: ${totalFare.toFixed(2)} (both trips)</p>
           )}
@@ -230,6 +237,8 @@ export default function DealBookingPage() {
         {payment.method === "zelle" && payment.timing === "now" && totalFare && config && (
           <ZelleInstructions config={config} amount={totalFare} currency={config.currency} onReceipt={setReceipt} />
         )}
+
+        <ConsentCallout />
 
         {error && <div className="text-red-600 text-sm bg-red-50 p-3 rounded-lg">{error}</div>}
 

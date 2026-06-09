@@ -1,49 +1,54 @@
+import { useLocale } from "../lib/useLocale.jsx";
+
 export default function PrivacyPage() {
+  const { t } = useLocale();
+  const p = (key) => t(`privacy.${key}`);
+
   return (
     <div className="max-w-2xl mx-auto p-6">
-      <h1 className="text-2xl font-bold mb-6">Privacy Policy</h1>
+      <h1 className="text-2xl font-bold mb-1">{p("title")}</h1>
+      <p className="text-xs text-slate-500 mb-6">{p("lastUpdated")}</p>
 
       <div className="space-y-6 text-sm text-slate-700">
         <section>
-          <h2 className="font-semibold text-base mb-2">Information We Collect</h2>
-          <p>We collect information you provide directly, including pickup and drop-off locations, contact details, and trip details.</p>
+          <h2 className="font-semibold text-base mb-2">{p("collect.title")}</h2>
+          <p>{p("collect.body")}</p>
         </section>
 
-        <section>
-          <h2 className="font-semibold text-base mb-2">WhatsApp Messaging</h2>
-          <p className="mb-2">By providing your phone number, you consent to receive trip-related notifications via WhatsApp, including:</p>
+        <section id="sms-whatsapp" className="scroll-mt-20">
+          <h2 className="font-semibold text-base mb-2">{p("messages.title")}</h2>
+          <p className="mb-2">{p("messages.body")}</p>
           <ul className="list-disc pl-5 space-y-1">
-            <li>Booking confirmations</li>
-            <li>Driver details and vehicle information</li>
-            <li>Real-time ride updates</li>
-            <li>Receipts and trip summaries</li>
+            {t("privacy.messages.items").map((item, i) => (
+              <li key={i}>{item}</li>
+            ))}
           </ul>
-          <p className="mt-2">Message frequency is limited to 1-5 messages per trip. We do not send marketing or promotional content via WhatsApp.</p>
+          <p className="mt-2">{p("messages.frequency")}</p>
+          <p className="mt-3 font-medium">{p("messages.thirdParty")}</p>
+          <ul className="list-disc pl-5 space-y-1">
+            <li>{p("messages.smsProvider")}</li>
+            <li>{p("messages.whatsappProvider")}</li>
+          </ul>
         </section>
 
         <section>
-          <h2 className="font-semibold text-base mb-2">Information Shared with Third Parties</h2>
-          <p>WhatsApp (Meta Platforms, Inc.) processes your phone number and message content to deliver notifications. We do not use your contact information for advertising purposes.</p>
+          <h2 className="font-semibold text-base mb-2">{p("use.title")}</h2>
+          <p>{p("use.body")}</p>
         </section>
 
         <section>
-          <h2 className="font-semibold text-base mb-2">How We Use Your Information</h2>
-          <p>We use the information to arrange transportation services, process payments, and communicate with you about your trips.</p>
+          <h2 className="font-semibold text-base mb-2">{p("storage.title")}</h2>
+          <p>{p("storage.body")}</p>
         </section>
 
         <section>
-          <h2 className="font-semibold text-base mb-2">Data Storage</h2>
-          <p>Your personal information is stored securely and retained only as long as necessary to provide our services.</p>
+          <h2 className="font-semibold text-base mb-2">{p("optOut.title")}</h2>
+          <p>{p("optOut.body")}</p>
         </section>
 
         <section>
-          <h2 className="font-semibold text-base mb-2">Opt-Out</h2>
-          <p>You can unsubscribe from WhatsApp messages at any time by requesting to opt out through our app support. This will not affect your ability to use our core taxi services.</p>
-        </section>
-
-        <section>
-          <h2 className="font-semibold text-base mb-2">Contact Us</h2>
-          <p>If you have questions about this privacy policy, please contact us through our app support.</p>
+          <h2 className="font-semibold text-base mb-2">{p("contact.title")}</h2>
+          <p>{p("contact.body")}</p>
         </section>
       </div>
     </div>

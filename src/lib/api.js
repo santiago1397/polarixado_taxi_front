@@ -46,5 +46,7 @@ export const api = {
     updateDriver: (id, data) => req(`/admin/drivers/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
     deleteDriver: (id) => req(`/admin/drivers/${id}`, { method: "DELETE" }),
     assignDriver: (tripId, driverId) => req(`/admin/trips/${tripId}/driver`, { method: "PATCH", body: JSON.stringify({ driverId }) }),
+    getConfig: () => req("/admin/config"),
+    updateConfig: (data) => req("/admin/config", { method: "PUT", body: JSON.stringify(data) }),
   },
 };

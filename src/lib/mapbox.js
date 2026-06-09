@@ -51,7 +51,7 @@ export async function fetchRoute(origin, destination) {
   if (!route) throw new Error("no route");
   return {
     geojson: { type: "Feature", geometry: route.geometry, properties: {} },
-    distanceKm: route.distance / 1000,
+    distanceMiles: route.distance / 1609.34,
     etaMin: route.duration / 60,
   };
 }
