@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api.js";
 import { fmtMoney, TIER_ORDER } from "../lib/fare.js";
 import { VehicleIcon } from "../lib/tierIcons.jsx";
+import PricingTab from "../components/PricingTab.jsx";
 
 export default function Admin() {
   const [email, setEmail] = useState("");
@@ -126,9 +127,12 @@ export default function Admin() {
           bagType: t.bagType,
           seats: Number(t.seats),
           bags: Number(t.bags),
-          baseFare: Number(t.baseFare),
-          perMile: Number(t.perMile),
-          perMinute: Number(t.perMinute),
+          // Preserve the bands from the loaded config; band editing lives in the Pricing tab.
+          bands: (tiersConfig?.vehicleTiers?.[key]?.bands || t.bands || []).map((b) => ({
+            maxMiles: b.maxMiles,
+            base: Number(b.base),
+            perMile: Number(b.perMile),
+          })),
         };
       }
       const updated = await api.admin.updateConfig({ vehicleTiers: sanitized });
@@ -273,6 +277,12 @@ export default function Admin() {
               className={`px-4 py-2 text-sm font-medium border-b-2 ${adminTab === "tiers" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
             >
               Vehicle Tiers
+            </button>
+            <button
+              onClick={() => setAdminTab("pricing")}
+              className={`px-4 py-2 text-sm font-medium border-b-2 ${adminTab === "pricing" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
+            >
+              Pricing
             </button>
           </>
         )}
@@ -453,7 +463,7 @@ export default function Admin() {
       {adminTab === "tiers" && (
         <div className="space-y-3">
           <div className="flex justify-between items-center">
-            <h3 className="font-bold">Vehicle Tiers & Pricing</h3>
+            <h3 className="font-bold">Vehicle Tiers</h3>
             <button
               disabled={tiersSaving || !tiersDraft}
               onClick={handleSaveTiers}
@@ -463,11 +473,12 @@ export default function Admin() {
             </button>
           </div>
           {tiersMsg && <p className={`text-sm ${tiersMsg === "Saved." ? "text-green-600" : "text-red-600"}`}>{tiersMsg}</p>}
-          <p className="text-xs text-slate-500">Fare formula: base + (perMile × miles) + (perMinute × ETA minutes). Currency: {tiersConfig?.currency || "USD"}.</p>
+          <p className="text-xs text-slate-500">Tier metadata (label, capacity, bag type). Distance bands, zone rates, airports, and time-of-day windows are edited in the <b>Pricing</b> tab. Currency: {tiersConfig?.currency || "USD"}.</p>
 
           {tiersDraft && TIER_ORDER.map((key) => {
             const t = tiersDraft[key];
             if (!t) return null;
+            const bands = tiersConfig?.vehicleTiers?.[key]?.bands || t.bands || [];
             return (
               <div key={key} className="bg-white border rounded-xl p-4">
                 <div className="flex items-center gap-2 mb-3">
@@ -477,22 +488,10 @@ export default function Admin() {
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
                   <label className="flex flex-col">
-                    <span className="text-xs text-slate-500 mb-0.5">Base fare ($)</span>
-                    <input type="number" step="0.01" min="0" className="border rounded px-2 py-1"
-                      value={t.baseFare}
-                      onChange={(e) => updateTierField(key, "baseFare", e.target.value)} />
-                  </label>
-                  <label className="flex flex-col">
-                    <span className="text-xs text-slate-500 mb-0.5">Per mile ($)</span>
-                    <input type="number" step="0.01" min="0" className="border rounded px-2 py-1"
-                      value={t.perMile}
-                      onChange={(e) => updateTierField(key, "perMile", e.target.value)} />
-                  </label>
-                  <label className="flex flex-col">
-                    <span className="text-xs text-slate-500 mb-0.5">Per minute ($)</span>
-                    <input type="number" step="0.01" min="0" className="border rounded px-2 py-1"
-                      value={t.perMinute}
-                      onChange={(e) => updateTierField(key, "perMinute", e.target.value)} />
+                    <span className="text-xs text-slate-500 mb-0.5">Label</span>
+                    <input className="border rounded px-2 py-1"
+                      value={t.label}
+                      onChange={(e) => updateTierField(key, "label", e.target.value)} />
                   </label>
                   <label className="flex flex-col">
                     <span className="text-xs text-slate-500 mb-0.5">Passengers</span>
@@ -516,9 +515,38 @@ export default function Admin() {
                     </select>
                   </label>
                 </div>
+                <details className="mt-3">
+                  <summary className="text-xs text-slate-500 cursor-pointer">View {bands.length} band{bands.length === 1 ? "" : "s"} (read-only — edit in Pricing)</summary>
+                  <table className="w-full text-xs mt-2">
+                    <thead>
+                      <tr className="text-slate-500 text-left">
+                        <th className="py-1 pr-2">Max miles</th>
+                        <th className="py-1 pr-2">Base</th>
+                        <th className="py-1 pr-2">Per mile</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {bands.map((b, i) => (
+                        <tr key={i} className="border-t">
+                          <td className="py-1 pr-2">{b.maxMiles === null ? "∞" : b.maxMiles}</td>
+                          <td className="py-1 pr-2">${Number(b.base).toFixed(2)}</td>
+                          <td className="py-1 pr-2">${Number(b.perMile).toFixed(2)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </details>
               </div>
             );
           })}
+        </div>
+      )}
+
+      {adminTab === "pricing" && (
+        <div className="space-y-3">
+          <h3 className="font-bold">Pricing Rules</h3>
+          <p className="text-xs text-slate-500">Banded distance rates per tier, airports/named places, zones, and time-of-day surcharge windows. All four sections are admin-editable; changes are persisted via PUT /api/admin/config.</p>
+          <PricingTab config={tiersConfig} reload={load} />
         </div>
       )}
 

@@ -1,10 +1,11 @@
-import { Car, CarFront, Bus, Truck, Luggage, Briefcase } from "lucide-react";
+import { Car, CarFront, Bus, Truck, Luggage, Briefcase, Crown } from "lucide-react";
 
 const VEHICLE_ICON = {
   UBER_X: Car,
   UBER_COMFORT: CarFront,
   UBER_XL: Bus,
   UBER_XXL: Truck,
+  BLACK_CAR: Crown,
 };
 
 export function VehicleIcon({ tierKey, ...props }) {

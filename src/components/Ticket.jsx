@@ -49,10 +49,22 @@ export default function Ticket({ trip, tiers }) {
 
       <div className="mt-4 border-t pt-3">
         <h3 className="font-semibold">Fare</h3>
-        <div className="flex justify-between text-sm"><span>Base</span><span>{fmtMoney(trip.fare.base, trip.fare.currency)}</span></div>
-        <div className="flex justify-between text-sm"><span>Distance</span><span>{fmtMoney(trip.fare.perMileTotal, trip.fare.currency)}</span></div>
-        <div className="flex justify-between text-sm"><span>Time</span><span>{fmtMoney(trip.fare.perMinuteTotal, trip.fare.currency)}</span></div>
-        <div className="flex justify-between font-bold"><span>Total</span><span>{fmtMoney(trip.fare.total, trip.fare.currency)}</span></div>
+        {(() => {
+          const rows = Array.isArray(trip.fare?.breakdown) && trip.fare.breakdown.length
+            ? trip.fare.breakdown
+            : [
+                { label: "Base", value: trip.fare.base },
+                { label: `Distance (${trip.distanceMiles.toFixed(2)} mi)`, value: trip.fare.perMileTotal },
+                ...(trip.fare.perMinuteTotal > 0 ? [{ label: `Time (${Math.round(trip.etaMin)} min)`, value: trip.fare.perMinuteTotal }] : []),
+                { label: "Total", value: trip.fare.total, total: true },
+              ];
+          return rows.map((row, i) => (
+            <div key={i} className={`flex justify-between text-sm ${row.total ? "font-bold" : ""}`}>
+              <span>{row.label}</span>
+              <span>{fmtMoney(row.value, trip.fare.currency)}</span>
+            </div>
+          ));
+        })()}
       </div>
 
       <div className="mt-3 text-sm">

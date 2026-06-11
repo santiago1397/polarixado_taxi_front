@@ -51,8 +51,18 @@ export default function Home() {
   const selectedTier = tiers?.[vehicleType];
   const fare = useMemo(() => {
     if (!route || !selectedTier) return null;
-    return computeFare(route.distanceMiles, route.etaMin, selectedTier, config?.currency);
-  }, [route, selectedTier, config?.currency]);
+    return computeFare({
+      config,
+      vehicleType,
+      distanceMiles: route.distanceMiles,
+      etaMin: route.etaMin,
+      origin,
+      destination,
+      mode,
+      scheduledAt,
+      createdAt: new Date().toISOString(),
+    });
+  }, [route, selectedTier, vehicleType, origin, destination, mode, scheduledAt, config]);
 
   const canGoStep2 = !!(origin && destination && route);
   const canGoStep3 = !!(vehicleType && fare);
@@ -211,7 +221,17 @@ export default function Home() {
               <div className="space-y-2">
                 {tiers && TIER_ORDER.filter((k) => tiers[k]).map((vt) => {
                   const tier = tiers[vt];
-                  const f = route ? computeFare(route.distanceMiles, route.etaMin, tier, config?.currency) : null;
+                  const f = route ? computeFare({
+                    config,
+                    vehicleType: vt,
+                    distanceMiles: route.distanceMiles,
+                    etaMin: route.etaMin,
+                    origin,
+                    destination,
+                    mode,
+                    scheduledAt,
+                    createdAt: new Date().toISOString(),
+                  }) : null;
                   return (
                     <VehicleCard
                       key={vt}

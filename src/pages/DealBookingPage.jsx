@@ -127,8 +127,34 @@ export default function DealBookingPage() {
   const departure = new Date(deal.departureAt);
   const returnTime = new Date(deal.returnAt);
   const dealTier = config?.vehicleTiers?.[deal.vehicleType];
-  const outboundFare = routeOutbound && dealTier ? computeFare(routeOutbound.distanceMiles, routeOutbound.etaMin, dealTier, config.currency) : null;
-  const returnFare = routeReturn && dealTier ? computeFare(routeReturn.distanceMiles, routeReturn.etaMin, dealTier, config.currency) : null;
+  const outboundOrigin = origin ? { address: origin.address, lat: origin.lat, lng: origin.lng } : null;
+  const outboundDest = { address: deal.destination, lat: deal.destLat, lng: deal.destLng };
+  const outboundFare = (routeOutbound && dealTier && origin)
+    ? computeFare({
+        config,
+        vehicleType: deal.vehicleType,
+        distanceMiles: routeOutbound.distanceMiles,
+        etaMin: routeOutbound.etaMin,
+        origin: outboundOrigin,
+        destination: outboundDest,
+        mode: "SCHEDULED",
+        scheduledAt: userDepartAt || deal.departureAt,
+        isDeal: true,
+      })
+    : null;
+  const returnFare = (routeReturn && dealTier && origin)
+    ? computeFare({
+        config,
+        vehicleType: deal.vehicleType,
+        distanceMiles: routeReturn.distanceMiles,
+        etaMin: routeReturn.etaMin,
+        origin: outboundDest,
+        destination: outboundOrigin,
+        mode: "SCHEDULED",
+        scheduledAt: userReturnAt || deal.returnAt,
+        isDeal: true,
+      })
+    : null;
   const totalFare = outboundFare && returnFare ? outboundFare.total + returnFare.total : null;
 
   return (

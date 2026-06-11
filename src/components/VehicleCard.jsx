@@ -27,6 +27,7 @@ export default function VehicleCard({ tierKey, tier, fare, selected, onSelect })
       </div>
       <div className="text-right">
         <p className="font-bold text-base">{fare ? fmtMoney(fare.total, fare.currency) : "—"}</p>
+        <p className="text-xs text-slate-400">Tolls may apply</p>
       </div>
     </button>
   );
