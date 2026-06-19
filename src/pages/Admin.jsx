@@ -25,6 +25,9 @@ export default function Admin() {
   const [tiersDraft, setTiersDraft] = useState(null);
   const [tiersSaving, setTiersSaving] = useState(false);
   const [tiersMsg, setTiersMsg] = useState("");
+  const [whatsapp, setWhatsapp] = useState({ whatsappEnabled: false, whatsappRecipientPhone: "", whatsappRecipientName: "" });
+  const [whatsappSaving, setWhatsappSaving] = useState(false);
+  const [whatsappMsg, setWhatsappMsg] = useState("");
   const [showDealForm, setShowDealForm] = useState(false);
   const [editingDeal, setEditingDeal] = useState(null);
   const [dealForm, setDealForm] = useState({
@@ -58,6 +61,11 @@ export default function Admin() {
         const cfg = await api.admin.getConfig();
         setTiersConfig(cfg);
         setTiersDraft(JSON.parse(JSON.stringify(cfg.vehicleTiers)));
+        setWhatsapp({
+          whatsappEnabled: cfg.whatsappEnabled ?? false,
+          whatsappRecipientPhone: cfg.whatsappRecipientPhone || "",
+          whatsappRecipientName: cfg.whatsappRecipientName || "",
+        });
       }
       setErr("");
     } catch (e) {
@@ -113,6 +121,33 @@ export default function Admin() {
 
   function updateTierField(key, field, value) {
     setTiersDraft((d) => ({ ...d, [key]: { ...d[key], [field]: value } }));
+  }
+
+  async function handleSaveWhatsapp() {
+    const phone = whatsapp.whatsappRecipientPhone.trim();
+    if (phone && !/^\+[1-9]\d{7,14}$/.test(phone)) {
+      setWhatsappMsg("Phone must be E.164 format — e.g. +12015551234");
+      return;
+    }
+    setWhatsappSaving(true);
+    setWhatsappMsg("");
+    try {
+      const updated = await api.admin.updateConfig({
+        whatsappEnabled: whatsapp.whatsappEnabled,
+        whatsappRecipientPhone: phone,
+        whatsappRecipientName: whatsapp.whatsappRecipientName.trim(),
+      });
+      setWhatsapp({
+        whatsappEnabled: updated.whatsappEnabled ?? false,
+        whatsappRecipientPhone: updated.whatsappRecipientPhone || "",
+        whatsappRecipientName: updated.whatsappRecipientName || "",
+      });
+      setWhatsappMsg("Saved.");
+    } catch (e) {
+      setWhatsappMsg(e.message);
+    } finally {
+      setWhatsappSaving(false);
+    }
   }
 
   async function handleSaveTiers() {
@@ -283,6 +318,12 @@ export default function Admin() {
               className={`px-4 py-2 text-sm font-medium border-b-2 ${adminTab === "pricing" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
             >
               Pricing
+            </button>
+            <button
+              onClick={() => setAdminTab("integrations")}
+              className={`px-4 py-2 text-sm font-medium border-b-2 ${adminTab === "integrations" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
+            >
+              Integrations
             </button>
           </>
         )}
@@ -627,6 +668,59 @@ export default function Admin() {
                   </div>
                 </div>
               ))}
+          </div>
+        </div>
+      )}
+
+      {adminTab === "integrations" && (
+        <div className="space-y-4 max-w-md">
+          <div className="flex items-center justify-between">
+            <h3 className="font-bold">WhatsApp Notifications</h3>
+            <button
+              disabled={whatsappSaving}
+              onClick={handleSaveWhatsapp}
+              className="px-3 py-1.5 bg-amber-500 text-white text-sm rounded-lg font-medium disabled:opacity-50"
+            >
+              {whatsappSaving ? "Saving..." : "Save"}
+            </button>
+          </div>
+          {whatsappMsg && (
+            <p className={`text-sm ${whatsappMsg === "Saved." ? "text-green-600" : "text-red-600"}`}>{whatsappMsg}</p>
+          )}
+          <p className="text-xs text-slate-500">
+            Sends a WhatsApp message via Meta Cloud API when a trip is created. Credentials (Phone Number ID and Access Token) must be set in the server <code>.env</code> file.
+          </p>
+
+          <div className="bg-white border rounded-xl p-4 space-y-4">
+            <label className="flex items-center gap-3 cursor-pointer">
+              <div
+                onClick={() => setWhatsapp(w => ({ ...w, whatsappEnabled: !w.whatsappEnabled }))}
+                className={`relative w-10 h-6 rounded-full transition-colors ${whatsapp.whatsappEnabled ? "bg-green-500" : "bg-slate-300"}`}
+              >
+                <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${whatsapp.whatsappEnabled ? "translate-x-5" : "translate-x-1"}`} />
+              </div>
+              <span className="text-sm font-medium">{whatsapp.whatsappEnabled ? "Enabled" : "Disabled"}</span>
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className="text-xs text-slate-500">Recipient name <span className="text-slate-400">(used in message greeting)</span></span>
+              <input
+                className="border rounded px-3 py-2 text-sm"
+                placeholder="e.g. Tio Nen"
+                value={whatsapp.whatsappRecipientName}
+                onChange={(e) => setWhatsapp(w => ({ ...w, whatsappRecipientName: e.target.value }))}
+              />
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className="text-xs text-slate-500">Recipient phone <span className="text-slate-400">(E.164 format, e.g. +12015551234)</span></span>
+              <input
+                className="border rounded px-3 py-2 text-sm font-mono"
+                placeholder="+12015551234"
+                value={whatsapp.whatsappRecipientPhone}
+                onChange={(e) => setWhatsapp(w => ({ ...w, whatsappRecipientPhone: e.target.value }))}
+              />
+            </label>
           </div>
         </div>
       )}
