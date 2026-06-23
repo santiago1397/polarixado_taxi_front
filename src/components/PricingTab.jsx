@@ -107,7 +107,8 @@ function TierBandsSection({ config, reload }) {
                 <span className="font-medium text-sm">{tier.label}</span>
                 <span className="text-xs text-slate-400">{tierKey}</span>
               </div>
-              <table className="w-full text-sm">
+              <div className="overflow-x-auto -mx-3 px-3">
+              <table className="w-full text-sm min-w-[24rem]">
                 <thead>
                   <tr className="text-xs text-slate-500 text-left">
                     <th className="py-1 pr-2 font-medium">Max miles</th>
@@ -148,6 +149,7 @@ function TierBandsSection({ config, reload }) {
                   })}
                 </tbody>
               </table>
+              </div>
               <button onClick={() => addBand(tierKey)} className="mt-2 text-xs underline">+ Add band</button>
             </div>
           );
@@ -246,7 +248,8 @@ function NamedPlacesSection({ config, reload }) {
             </label>
             <div>
               <p className="text-xs text-slate-500 mb-1">Surcharge bands (based on total trip distance)</p>
-              <table className="w-full text-sm">
+              <div className="overflow-x-auto -mx-3 px-3">
+              <table className="w-full text-sm min-w-[22rem]">
                 <thead>
                   <tr className="text-xs text-slate-500 text-left">
                     <th className="py-1 pr-2 font-medium">Min mi</th>
@@ -266,6 +269,7 @@ function NamedPlacesSection({ config, reload }) {
                   ))}
                 </tbody>
               </table>
+              </div>
               <button onClick={() => addSurchargeBand(i)} className="mt-1 text-xs underline">+ Add band</button>
             </div>
             <div className="text-right">

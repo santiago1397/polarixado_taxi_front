@@ -266,13 +266,13 @@ export default function Admin() {
   }
 
   return (
-    <div className="p-4 max-w-6xl mx-auto">
-      <div className="flex items-center justify-between mb-3">
-        <div>
+    <div className="p-3 sm:p-4 max-w-6xl mx-auto">
+      <div className="flex items-start justify-between gap-2 mb-3 flex-wrap">
+        <div className="min-w-0">
           <h2 className="font-bold text-xl">Admin</h2>
-          <p className="text-sm text-slate-500">{currentAdmin.name} ({currentAdmin.role})</p>
+          <p className="text-sm text-slate-500 break-words">{currentAdmin.name} ({currentAdmin.role})</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-3 shrink-0">
           {currentAdmin.role === "SUPER_ADMIN" && (
             <button className="text-sm underline" onClick={() => setShowAdminForm(true)}>Add admin</button>
           )}
@@ -280,16 +280,16 @@ export default function Admin() {
         </div>
       </div>
 
-      <div className="flex gap-1 mb-4 border-b">
+      <div className="flex gap-1 mb-4 border-b overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0 scrollbar-thin">
         <button
           onClick={() => setAdminTab("trips")}
-          className={`px-4 py-2 text-sm font-medium border-b-2 ${adminTab === "trips" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
+          className={`px-3 sm:px-4 py-2 text-sm font-medium border-b-2 whitespace-nowrap shrink-0 ${adminTab === "trips" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
         >
           Trips
         </button>
         <button
           onClick={() => setAdminTab("deals")}
-          className={`px-4 py-2 text-sm font-medium border-b-2 ${adminTab === "deals" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
+          className={`px-3 sm:px-4 py-2 text-sm font-medium border-b-2 whitespace-nowrap shrink-0 ${adminTab === "deals" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
         >
           Deals
         </button>
@@ -297,31 +297,31 @@ export default function Admin() {
           <>
             <button
               onClick={() => setAdminTab("drivers")}
-              className={`px-4 py-2 text-sm font-medium border-b-2 ${adminTab === "drivers" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
+              className={`px-3 sm:px-4 py-2 text-sm font-medium border-b-2 whitespace-nowrap shrink-0 ${adminTab === "drivers" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
             >
               Drivers
             </button>
             <button
               onClick={() => setAdminTab("admins")}
-              className={`px-4 py-2 text-sm font-medium border-b-2 ${adminTab === "admins" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
+              className={`px-3 sm:px-4 py-2 text-sm font-medium border-b-2 whitespace-nowrap shrink-0 ${adminTab === "admins" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
             >
               Admins
             </button>
             <button
               onClick={() => setAdminTab("tiers")}
-              className={`px-4 py-2 text-sm font-medium border-b-2 ${adminTab === "tiers" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
+              className={`px-3 sm:px-4 py-2 text-sm font-medium border-b-2 whitespace-nowrap shrink-0 ${adminTab === "tiers" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
             >
               Vehicle Tiers
             </button>
             <button
               onClick={() => setAdminTab("pricing")}
-              className={`px-4 py-2 text-sm font-medium border-b-2 ${adminTab === "pricing" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
+              className={`px-3 sm:px-4 py-2 text-sm font-medium border-b-2 whitespace-nowrap shrink-0 ${adminTab === "pricing" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
             >
               Pricing
             </button>
             <button
               onClick={() => setAdminTab("integrations")}
-              className={`px-4 py-2 text-sm font-medium border-b-2 ${adminTab === "integrations" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
+              className={`px-3 sm:px-4 py-2 text-sm font-medium border-b-2 whitespace-nowrap shrink-0 ${adminTab === "integrations" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
             >
               Integrations
             </button>
@@ -345,16 +345,16 @@ export default function Admin() {
 
           {deals.map((deal) => (
             <div key={deal.id} className="bg-white border rounded-xl p-4">
-              <div className="flex justify-between items-start gap-2">
-                <div>
-                  <p className="font-semibold">{deal.title}</p>
-                  <p className="text-xs text-slate-500">{deal.destination}</p>
+              <div className="flex justify-between items-start gap-2 flex-wrap">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold break-words">{deal.title}</p>
+                  <p className="text-xs text-slate-500 break-words">{deal.destination}</p>
                   <p className="text-sm mt-1">${deal.price} · {deal.passengerCount} passengers</p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-400 break-words">
                     Depart: {new Date(deal.departureAt).toLocaleString()} · Return: {new Date(deal.returnAt).toLocaleString()}
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-3 shrink-0">
                   <button className="text-xs underline" onClick={() => openEditDeal(deal)}>Edit</button>
                   <button className="text-xs text-red-600 underline" onClick={() => handleDeleteDeal(deal.id)}>Deactivate</button>
                 </div>
@@ -416,13 +416,13 @@ export default function Admin() {
 
           {drivers.map((d) => (
             <div key={d.id} className="bg-white border rounded-xl p-4">
-              <div className="flex justify-between items-start gap-2">
-                <div>
-                  <p className="font-semibold">{d.name}</p>
-                  <p className="text-xs text-slate-500">{d.phone}{d.email ? ` · ${d.email}` : ""}</p>
-                  <p className="text-sm mt-1">🚗 {d.vehicleMake} · {d.vehicleColor} · {d.vehiclePlate}{d.vehicleYear ? ` · ${d.vehicleYear}` : ""}</p>
+              <div className="flex justify-between items-start gap-2 flex-wrap">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold break-words">{d.name}</p>
+                  <p className="text-xs text-slate-500 break-words">{d.phone}{d.email ? ` · ${d.email}` : ""}</p>
+                  <p className="text-sm mt-1 break-words">🚗 {d.vehicleMake} · {d.vehicleColor} · {d.vehiclePlate}{d.vehicleYear ? ` · ${d.vehicleYear}` : ""}</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-3 shrink-0">
                   <button className="text-xs underline" onClick={() => openEditDriver(d)}>Edit</button>
                   <button className="text-xs text-red-600 underline" onClick={() => handleDeleteDriver(d.id)}>Delete</button>
                 </div>
@@ -434,7 +434,7 @@ export default function Admin() {
 
       {showDriverForm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl p-6 w-full max-w-md space-y-3">
+          <div className="bg-white rounded-xl p-6 w-full max-w-md space-y-3 max-h-[90vh] overflow-auto">
             <h3 className="font-bold text-lg">{editingDriver ? "Edit Driver" : "New Driver"}</h3>
             <input className="w-full border rounded px-3 py-2 text-sm" placeholder="Name" value={driverForm.name} onChange={(e) => setDriverForm(f => ({ ...f, name: e.target.value }))} />
             <input className="w-full border rounded px-3 py-2 text-sm" placeholder="Phone" type="tel" value={driverForm.phone} onChange={(e) => setDriverForm(f => ({ ...f, phone: e.target.value }))} />
@@ -469,13 +469,13 @@ export default function Admin() {
 
           {admins.map((a) => (
             <div key={a.id} className="bg-white border rounded-xl p-4">
-              <div className="flex justify-between items-start gap-2">
-                <div>
-                  <p className="font-semibold">{a.name}</p>
-                  <p className="text-xs text-slate-500">{a.email}</p>
+              <div className="flex justify-between items-start gap-2 flex-wrap">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold break-words">{a.name}</p>
+                  <p className="text-xs text-slate-500 break-words">{a.email}</p>
                   <p className="text-sm mt-1">Role: <span className="font-medium">{a.role}</span></p>
                 </div>
-                <button className="text-xs text-red-600 underline" onClick={() => handleDeleteAdmin(a.id)}>Delete</button>
+                <button className="text-xs text-red-600 underline shrink-0" onClick={() => handleDeleteAdmin(a.id)}>Delete</button>
               </div>
             </div>
           ))}
@@ -484,7 +484,7 @@ export default function Admin() {
 
       {showAdminForm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl p-6 w-full max-w-md space-y-3">
+          <div className="bg-white rounded-xl p-6 w-full max-w-md space-y-3 max-h-[90vh] overflow-auto">
             <h3 className="font-bold text-lg">New Admin</h3>
             <input type="email" className="w-full border rounded px-3 py-2" value={adminForm.email} onChange={(e) => setAdminForm(f => ({ ...f, email: e.target.value }))} placeholder="Email" />
             <input type="password" className="w-full border rounded px-3 py-2" value={adminForm.password} onChange={(e) => setAdminForm(f => ({ ...f, password: e.target.value }))} placeholder="Password" />
@@ -503,7 +503,7 @@ export default function Admin() {
 
       {adminTab === "tiers" && (
         <div className="space-y-3">
-          <div className="flex justify-between items-center">
+          <div className="flex justify-between items-center gap-2 flex-wrap">
             <h3 className="font-bold">Vehicle Tiers</h3>
             <button
               disabled={tiersSaving || !tiersDraft}
@@ -558,7 +558,8 @@ export default function Admin() {
                 </div>
                 <details className="mt-3">
                   <summary className="text-xs text-slate-500 cursor-pointer">View {bands.length} band{bands.length === 1 ? "" : "s"} (read-only — edit in Pricing)</summary>
-                  <table className="w-full text-xs mt-2">
+                  <div className="overflow-x-auto">
+                  <table className="w-full text-xs mt-2 min-w-[18rem]">
                     <thead>
                       <tr className="text-slate-500 text-left">
                         <th className="py-1 pr-2">Max miles</th>
@@ -576,6 +577,7 @@ export default function Admin() {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </details>
               </div>
             );
@@ -624,16 +626,16 @@ export default function Admin() {
                 <div key={t.id} className="bg-white border rounded-xl p-4">
                   <div className="flex flex-wrap justify-between gap-2">
                     <div>
-                      <div className="flex gap-2 items-center">
-                        <p className="font-mono text-sm">{t.id}</p>
+                      <div className="flex gap-2 items-center flex-wrap">
+                        <p className="font-mono text-xs sm:text-sm break-all">{t.id}</p>
                         {t.groupId && <span className="px-1.5 py-0.5 text-xs rounded bg-purple-100 text-purple-700 font-medium">Deal · {t.groupId}</span>}
                       </div>
                       <p className="text-xs text-slate-500">{new Date(t.createdAt).toLocaleString()}</p>
                     </div>
                     <span className="px-2 py-1 text-xs rounded bg-slate-900 text-white self-start">{t.state}</span>
                   </div>
-                  <p className="text-sm mt-1">{t.customerName} · {t.customerEmail}{t.customerPhone ? ` · ${t.customerPhone}` : ""}</p>
-                  <p className="text-sm">{t.originAddress} → {t.destAddress}</p>
+                  <p className="text-sm mt-1 break-words">{t.customerName} · {t.customerEmail}{t.customerPhone ? ` · ${t.customerPhone}` : ""}</p>
+                  <p className="text-sm break-words">{t.originAddress} → {t.destAddress}</p>
                   <p className="text-sm">{t.distanceMiles.toFixed(2)} mi · {Math.round(t.etaMin)} min · {fmtMoney(t.fareTotal, t.fareCurrency)}</p>
                   <p className="text-sm">Payment: {t.paymentMethod} ({t.paymentTiming}) — <i>{t.paymentStatus}</i>{t.mode === "SCHEDULED" ? ` · scheduled ${new Date(t.scheduledAt).toLocaleString()}` : ""}</p>
                   {t.driver && <p className="text-sm text-slate-600">Driver: {t.driver.name} · {t.driver.vehiclePlate}</p>}
@@ -655,7 +657,7 @@ export default function Admin() {
                     )}
                     {currentAdmin.role === "SUPER_ADMIN" && (
                       <select
-                        className="border rounded px-2 py-1 text-sm"
+                        className="border rounded px-2 py-1 text-sm w-full sm:w-auto"
                         value={t.driverId || ""}
                         onChange={async (e) => { await act(() => api.admin.assignDriver(t.id, e.target.value || null)); }}
                       >
