@@ -1,8 +1,22 @@
 const BASE = import.meta.env.VITE_API_URL || "/api";
+const TOKEN_KEY = "admin_token";
+
+export function getAdminToken() {
+  try { return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || ""; }
+  catch { return ""; }
+}
+export function setAdminToken(token) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {}
+}
 
 async function req(path, opts = {}) {
+  const token = getAdminToken();
+  const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
   const res = await fetch(`${BASE}${path}`, {
-    headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+    headers: { "Content-Type": "application/json", ...authHeader, ...(opts.headers || {}) },
     credentials: "include",
     ...opts,
   });
@@ -30,8 +44,15 @@ export const api = {
     book: (id, data) => req(`/deals/${id}/book`, { method: "POST", body: JSON.stringify(data) }),
   },
   admin: {
-    login: (email, password) => req("/admin/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
-    logout: () => req("/admin/auth/logout", { method: "POST" }),
+    login: async (email, password) => {
+      const data = await req("/admin/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+      if (data?.token) setAdminToken(data.token);
+      return data;
+    },
+    logout: async () => {
+      try { return await req("/admin/auth/logout", { method: "POST" }); }
+      finally { setAdminToken(""); }
+    },
     me: () => req("/admin/auth/me"),
     list: () => req("/admin/trips"),
     receipt: (id) => req(`/admin/trips/${id}/receipt`),

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "../lib/api.js";
+import { api, setAdminToken } from "../lib/api.js";
 import { fmtMoney, TIER_ORDER } from "../lib/fare.js";
 import { VehicleIcon } from "../lib/tierIcons.jsx";
 import PricingTab from "../components/PricingTab.jsx";
@@ -38,7 +38,7 @@ export default function Admin() {
   });
 
   useEffect(() => {
-    api.admin.me().then(setCurrentAdmin).catch(() => {});
+    api.admin.me().then(setCurrentAdmin).catch(() => { setAdminToken(""); });
   }, []);
 
   useEffect(() => {
