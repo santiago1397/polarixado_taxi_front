@@ -412,6 +412,99 @@ function TimeOfDaySection({ config, reload }) {
   );
 }
 
+// ---------- Crossing rules (NJ→NY multiplier) ----------
+
+function CrossingRulesSection({ config, reload }) {
+  const { draft, setDraft, saving, setSaving, msg, setMsg } = useSectionState(
+    JSON.parse(JSON.stringify(config.crossingRules || []))
+  );
+
+  function updateField(idx, field, value) {
+    setDraft((d) => d.map((r, i) => (i === idx ? { ...r, [field]: value } : r)));
+  }
+  function toggleAppliesTo(idx, token) {
+    setDraft((d) => d.map((r, i) => {
+      if (i !== idx) return r;
+      const set = new Set(Array.isArray(r.appliesTo) ? r.appliesTo : []);
+      if (set.has(token)) set.delete(token); else set.add(token);
+      return { ...r, appliesTo: Array.from(set) };
+    }));
+  }
+
+  return (
+    <Section
+      title="Crossing Rules"
+      description="Multiplies selected fare components when a trip crosses between states. NJ→NY is detected by longitude (origin west of -74.0, destination east). Tolls, EWR, and time-of-day surcharges are added on top at face value."
+    >
+      <div className="space-y-3">
+        {draft.length === 0 && <p className="text-xs text-slate-400">No crossing rules configured.</p>}
+        {draft.map((r, i) => (
+          <div key={i} className="border rounded-lg p-3 grid grid-cols-1 md:grid-cols-4 gap-2 items-end">
+            <label className="flex flex-col text-xs">
+              <span className="text-slate-500">ID</span>
+              <input
+                disabled
+                className="border rounded px-2 py-1 text-sm bg-slate-50 text-slate-500"
+                value={r.id}
+                readOnly
+              />
+            </label>
+            <label className="flex flex-col text-xs">
+              <span className="text-slate-500">Label</span>
+              <input
+                className="border rounded px-2 py-1 text-sm"
+                value={r.label || ""}
+                onChange={(e) => updateField(i, "label", e.target.value)}
+              />
+            </label>
+            <label className="flex flex-col text-xs">
+              <span className="text-slate-500">Multiplier (×)</span>
+              <input
+                type="number"
+                min="1"
+                step="0.05"
+                className="border rounded px-2 py-1 text-sm"
+                value={r.multiplier}
+                onChange={(e) => updateField(i, "multiplier", Number(e.target.value))}
+              />
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={!!r.active}
+                onChange={(e) => updateField(i, "active", e.target.checked)}
+              />
+              <span>{r.active ? "Active" : "Inactive"}</span>
+            </label>
+            <div className="md:col-span-4">
+              <p className="text-xs text-slate-500 mb-1">Applies to</p>
+              <div className="flex gap-3 text-sm">
+                {["base", "perMile"].map((token) => (
+                  <label key={token} className="flex items-center gap-1.5">
+                    <input
+                      type="checkbox"
+                      checked={Array.isArray(r.appliesTo) && r.appliesTo.includes(token)}
+                      onChange={() => toggleAppliesTo(i, token)}
+                    />
+                    <span>{token === "base" ? "Base fare" : "Per-mile total"}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center justify-end">
+        <SaveButton
+          saving={saving}
+          msg={msg}
+          onClick={() => savePatch({ crossingRules: draft }, setSaving, setMsg, reload)}
+        />
+      </div>
+    </Section>
+  );
+}
+
 // ---------- Main ----------
 
 export default function PricingTab({ config, reload }) {
@@ -422,6 +515,7 @@ export default function PricingTab({ config, reload }) {
       <NamedPlacesSection config={config} reload={reload} />
       <ZonesSection config={config} reload={reload} />
       <TimeOfDaySection config={config} reload={reload} />
+      <CrossingRulesSection config={config} reload={reload} />
     </div>
   );
 }

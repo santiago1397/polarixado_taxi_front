@@ -3,6 +3,7 @@ import { api, setAdminToken } from "../lib/api.js";
 import { fmtMoney, TIER_ORDER } from "../lib/fare.js";
 import { VehicleIcon } from "../lib/tierIcons.jsx";
 import PricingTab from "../components/PricingTab.jsx";
+import TollsTab from "../components/TollsTab.jsx";
 
 export default function Admin() {
   const [email, setEmail] = useState("");
@@ -320,6 +321,12 @@ export default function Admin() {
               Pricing
             </button>
             <button
+              onClick={() => setAdminTab("tolls")}
+              className={`px-3 sm:px-4 py-2 text-sm font-medium border-b-2 whitespace-nowrap shrink-0 ${adminTab === "tolls" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
+            >
+              Tolls
+            </button>
+            <button
               onClick={() => setAdminTab("integrations")}
               className={`px-3 sm:px-4 py-2 text-sm font-medium border-b-2 whitespace-nowrap shrink-0 ${adminTab === "integrations" ? "border-amber-500 text-amber-600" : "border-transparent text-slate-500"}`}
             >
@@ -590,6 +597,14 @@ export default function Admin() {
           <h3 className="font-bold">Pricing Rules</h3>
           <p className="text-xs text-slate-500">Banded distance rates per tier, airports/named places, zones, and time-of-day surcharge windows. All four sections are admin-editable; changes are persisted via PUT /api/admin/config.</p>
           <PricingTab config={tiersConfig} reload={load} />
+        </div>
+      )}
+
+      {adminTab === "tolls" && (
+        <div className="space-y-3">
+          <h3 className="font-bold">Tolls</h3>
+          <p className="text-xs text-slate-500">Toll locations are detected geometrically against each trip's Mapbox route. Edit fees, radii, anchors, or add new tolls. Changes persist via PUT /api/admin/config.</p>
+          <TollsTab config={tiersConfig} reload={load} />
         </div>
       )}
 

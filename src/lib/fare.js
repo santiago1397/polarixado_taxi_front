@@ -94,6 +94,34 @@ function hourInEastern(at) {
   );
 }
 
+// Detect NJ→NY using the same longitude heuristic as backend tollDetector.js:
+// NJ is west of the Hudson (lng < -74.0), NY is east (lng > -74.0).
+function isNJtoNY(origin, destination) {
+  const oLng = origin?.lng;
+  const dLng = destination?.lng;
+  if (typeof oLng !== "number" || typeof dLng !== "number") return false;
+  return oLng < -74.0 && dLng > -74.0;
+}
+
+function getCrossingSurcharge(origin, destination, base, perMileTotal, crossingRules) {
+  if (!Array.isArray(crossingRules) || crossingRules.length === 0) return null;
+  for (const rule of crossingRules) {
+    if (!rule || rule.active === false) continue;
+    const multiplier = Number(rule.multiplier);
+    if (!Number.isFinite(multiplier) || multiplier <= 1) continue;
+    const matches = rule.id === "NJ_TO_NY" && isNJtoNY(origin, destination);
+    if (!matches) continue;
+    const applies = Array.isArray(rule.appliesTo) ? rule.appliesTo : [];
+    const multiplied =
+      (applies.includes("base") ? base : 0) +
+      (applies.includes("perMile") ? perMileTotal : 0);
+    if (multiplied <= 0) return null;
+    const amount = Number((multiplied * (multiplier - 1)).toFixed(2));
+    return { amount, label: rule.label || "Crossing surcharge", ruleId: rule.id };
+  }
+  return null;
+}
+
 function getTimeOfDaySurcharge(at, windows) {
   if (!Array.isArray(windows) || windows.length === 0) return null;
   const hour = hourInEastern(at);
@@ -154,7 +182,12 @@ export function computeFare({
     }
   }
 
-  const total = Number((base + perMileTotal + ewrSurcharge + todSurcharge).toFixed(2));
+  const crossing = !isDeal ? getCrossingSurcharge(origin, destination, base, perMileTotal, config.crossingRules) : null;
+  const crossingSurcharge = crossing ? crossing.amount : 0;
+  const crossingLabel = crossing ? crossing.label : null;
+  const crossingRuleId = crossing ? crossing.ruleId : null;
+
+  const total = Number((base + perMileTotal + ewrSurcharge + todSurcharge + crossingSurcharge).toFixed(2));
 
   const breakdown = [
     { label: "Base", value: base },
@@ -162,6 +195,7 @@ export function computeFare({
   ];
   if (ewrSurcharge > 0 && ewrLabel) breakdown.push({ label: ewrLabel, value: ewrSurcharge });
   if (todSurcharge > 0 && todLabel) breakdown.push({ label: todLabel, value: todSurcharge });
+  if (crossingSurcharge > 0 && crossingLabel) breakdown.push({ label: crossingLabel, value: crossingSurcharge });
   breakdown.push({ label: "Total", value: total, total: true });
 
   return {
@@ -170,6 +204,8 @@ export function computeFare({
     perMinuteTotal: 0,
     ewrSurcharge,
     timeOfDaySurcharge: todSurcharge,
+    crossingSurcharge,
+    crossingRuleId,
     total,
     currency: config.currency || "USD",
     breakdown,
