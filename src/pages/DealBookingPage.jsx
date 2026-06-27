@@ -140,6 +140,7 @@ export default function DealBookingPage() {
         mode: "SCHEDULED",
         scheduledAt: userDepartAt || deal.departureAt,
         isDeal: true,
+        routeGeoJSON: routeOutbound.geojson,
       })
     : null;
   const returnFare = (routeReturn && dealTier && origin)
@@ -153,6 +154,7 @@ export default function DealBookingPage() {
         mode: "SCHEDULED",
         scheduledAt: userReturnAt || deal.returnAt,
         isDeal: true,
+        routeGeoJSON: routeReturn.geojson,
       })
     : null;
   const totalFare = outboundFare && returnFare ? outboundFare.total + returnFare.total : null;

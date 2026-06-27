@@ -94,6 +94,28 @@ function hourInEastern(at) {
   );
 }
 
+// Mirror of backend/services/tollDetector.js — keep in sync.
+// Toll *data* (anchors, fee, radius, direction-aware flag) comes from
+// config.tollRoads (admin-edited via TollsTab). Only the algorithm lives here.
+export function detectTolls(routeGeoJSON, origin, destination, tollRoads) {
+  if (!Array.isArray(tollRoads) || !tollRoads.length) return 0;
+  const coords = routeGeoJSON?.geometry?.coordinates;
+  if (!Array.isArray(coords) || coords.length < 2) return 0;
+
+  const points = coords.map(([lng, lat]) => ({ lat, lng }));
+  let total = 0;
+
+  for (const road of tollRoads) {
+    if (road.directionAware && (origin?.lng ?? 0) >= -74.0) continue;
+    const radius = road.radiusKm ?? 0.5;
+    const anchors = Array.isArray(road.anchors) ? road.anchors : [];
+    const hit = anchors.some((anchor) => points.some((pt) => haversineKm(pt, anchor) <= radius));
+    if (hit) total += Number(road.flatFee) || 0;
+  }
+
+  return Number(total.toFixed(2));
+}
+
 // Detect NJ→NY using the same longitude heuristic as backend tollDetector.js:
 // NJ is west of the Hudson (lng < -74.0), NY is east (lng > -74.0).
 function isNJtoNY(origin, destination) {
@@ -144,6 +166,7 @@ export function computeFare({
   scheduledAt = null,
   createdAt = new Date().toISOString(),
   isDeal = false,
+  routeGeoJSON = null,
 }) {
   if (!config) return null;
   const tier = config.vehicleTiers?.[vehicleType];
@@ -187,7 +210,9 @@ export function computeFare({
   const crossingLabel = crossing ? crossing.label : null;
   const crossingRuleId = crossing ? crossing.ruleId : null;
 
-  const total = Number((base + perMileTotal + ewrSurcharge + todSurcharge + crossingSurcharge).toFixed(2));
+  const tollAmount = !isDeal ? detectTolls(routeGeoJSON, origin, destination, config.tollRoads) : 0;
+
+  const total = Number((base + perMileTotal + ewrSurcharge + todSurcharge + crossingSurcharge + tollAmount).toFixed(2));
 
   const breakdown = [
     { label: "Base", value: base },
@@ -196,6 +221,7 @@ export function computeFare({
   if (ewrSurcharge > 0 && ewrLabel) breakdown.push({ label: ewrLabel, value: ewrSurcharge });
   if (todSurcharge > 0 && todLabel) breakdown.push({ label: todLabel, value: todSurcharge });
   if (crossingSurcharge > 0 && crossingLabel) breakdown.push({ label: crossingLabel, value: crossingSurcharge });
+  if (tollAmount > 0) breakdown.push({ label: "Tolls", value: tollAmount });
   breakdown.push({ label: "Total", value: total, total: true });
 
   return {
@@ -206,6 +232,7 @@ export function computeFare({
     timeOfDaySurcharge: todSurcharge,
     crossingSurcharge,
     crossingRuleId,
+    tollAmount,
     total,
     currency: config.currency || "USD",
     breakdown,

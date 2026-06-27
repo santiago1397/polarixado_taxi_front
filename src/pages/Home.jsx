@@ -61,6 +61,7 @@ export default function Home() {
       mode,
       scheduledAt,
       createdAt: new Date().toISOString(),
+      routeGeoJSON: route.geojson,
     });
   }, [route, selectedTier, vehicleType, origin, destination, mode, scheduledAt, config]);
 
@@ -231,6 +232,7 @@ export default function Home() {
                     mode,
                     scheduledAt,
                     createdAt: new Date().toISOString(),
+                    routeGeoJSON: route.geojson,
                   }) : null;
                   return (
                     <VehicleCard

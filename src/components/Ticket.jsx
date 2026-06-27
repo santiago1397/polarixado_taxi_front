@@ -56,6 +56,7 @@ export default function Ticket({ trip, tiers }) {
                 { label: "Base", value: trip.fare.base },
                 { label: `Distance (${trip.distanceMiles.toFixed(2)} mi)`, value: trip.fare.perMileTotal },
                 ...(trip.fare.perMinuteTotal > 0 ? [{ label: `Time (${Math.round(trip.etaMin)} min)`, value: trip.fare.perMinuteTotal }] : []),
+                ...(trip.fare.tollAmount > 0 ? [{ label: "Tolls", value: trip.fare.tollAmount }] : []),
                 { label: "Total", value: trip.fare.total, total: true },
               ];
           return rows.map((row, i) => (
