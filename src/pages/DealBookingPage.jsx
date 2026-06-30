@@ -19,9 +19,15 @@ function isWithinRadius(lat, lng) {
   return Math.sqrt(dLat * dLat + dLng * dLng) <= RADIUS_KM;
 }
 
+function isInNewJersey(addr) {
+  if (!addr) return false;
+  return /,\s*NJ\b/i.test(addr) || /\bNew Jersey\b/i.test(addr);
+}
+
 function isInNewYork(addr) {
   if (!addr) return false;
-  return /\bNY\b/i.test(addr) || /\bNew York\b/i.test(addr) || /\bNYC\b/i.test(addr) ||
+  if (isInNewJersey(addr)) return false;
+  return /,\s*NY\b/i.test(addr) || /\bNYC\b/i.test(addr) ||
     /\bBrooklyn\b/i.test(addr) || /\bQueens\b/i.test(addr) || /\bBronx\b/i.test(addr) ||
     /\bManhattan\b/i.test(addr) || /\bStaten Island\b/i.test(addr);
 }

@@ -82,10 +82,16 @@ export default function Home() {
     return Math.sqrt(dLat * dLat + dLng * dLng) <= RADIUS_KM;
   }
 
+  function isInNewJersey(addr) {
+    if (!addr) return false;
+    return /,\s*NJ\b/i.test(addr) || /\bNew Jersey\b/i.test(addr);
+  }
+
   function isInNewYork(addr) {
     if (!addr) return false;
+    if (isInNewJersey(addr)) return false;
     const nyPatterns = [
-      /\bNY\b/i, /\bNew York\b/i, /\bNYC\b/i, /\bBrooklyn\b/i, /\bQueens\b/i,
+      /,\s*NY\b/i, /\bNYC\b/i, /\bBrooklyn\b/i, /\bQueens\b/i,
       /\bBronx\b/i, /\bManhattan\b/i, /\bStaten Island\b/i, /\bNew York City\b/i,
       /\bNY\s+\d{5}/i
     ];
